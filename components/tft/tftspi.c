@@ -855,6 +855,11 @@ void _tft_setRotation(uint8_t rot) {
 
 }
 
+// in esp-idf v6.0 a few gpio related functions are renamed
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+#define gpio_pad_select_gpio esp_rom_gpio_pad_select_gpio
+#endif
+
 //=================
 void TFT_PinsInit()
 {

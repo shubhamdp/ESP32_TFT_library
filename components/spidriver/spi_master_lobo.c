@@ -67,9 +67,18 @@ Main driver's function is 'spi_lobo_transfer_data()'
 #include "driver/uart.h"
 #include "driver/gpio.h"
 #include "spi_master_lobo.h"
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
 #include "driver/periph_ctrl.h"
+#else
+#include "esp_private/periph_ctrl.h"
+#include "soc/gpio_sig_map.h"
+#include "soc/io_mux_reg.h"
+// In ESP-IDF 6.0, periph_module_t was renamed to shared_periph_module_t
+typedef shared_periph_module_t periph_module_t;
+#endif // ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
 #include "soc/gpio_periph.h"
 #include "rom/gpio.h"
+
 
 static spi_lobo_host_t *spihost[3] = {NULL};
 
@@ -311,7 +320,11 @@ bool spi_lobo_dma_chan_claim (int dma_chan)
         spi_dma_chan_enabled |= DMA_CHANNEL_ENABLED(dma_chan);
         ret = true;
     }
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
     periph_module_enable( PERIPH_SPI_DMA_MODULE );
+#else
+    periph_module_enable( PERIPH_SPI_MODULE );
+#endif // ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
     portEXIT_CRITICAL(&spi_dma_spinlock);
 
     return ret;
@@ -327,13 +340,21 @@ bool spi_lobo_dma_chan_free(int dma_chan)
     spi_dma_chan_enabled &= ~DMA_CHANNEL_ENABLED(dma_chan);
     if ( spi_dma_chan_enabled == 0 ) {
         //disable the DMA only when all the channels are freed.
+#if ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
         periph_module_disable( PERIPH_SPI_DMA_MODULE );
+#else
+        periph_module_disable( PERIPH_SPI_MODULE );
+#endif // ESP_IDF_VERSION < ESP_IDF_VERSION_VAL(6, 0, 0)
     }
     portEXIT_CRITICAL(&spi_dma_spinlock);
 
     return true;
 }
 
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
+#define gpio_matrix_out rom_gpio_matrix_out
+#define gpio_matrix_in rom_gpio_matrix_in
+#endif
 
 //======================================================================================================
 
